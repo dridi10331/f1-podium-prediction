@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>F1 Podium Prediction</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        header {
+            text-align: center;
+            padding: 30px 0;
+        }
+        h1 {
+            color: #e10600;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #888;
+            font-size: 1.1em;
+        }
+        .card {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 30px;
+            margin: 20px 0;
+            backdrop-filter: blur(10px);
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #ccc;
+            font-weight: 500;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #333;
+            border-radius: 8px;
+            background: #1a1a2e;
+            color: white;
+            font-size: 16px;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #e10600;
+        }
+        .btn {
+            background: #e10600;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.3s;
+        }
+        .btn:hover {
+            background: #ff1801;
+        }
+        .result {
+            text-align: center;
+            padding: 30px;
+            display: none;
+        }
+        .result.show {
+            display: block;
+        }
+        .prediction {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+        .podium {
+            color: #00ff88;
+        }
+        .no-podium {
+            color: #ff4444;
+        }
+        .probability {
+            font-size: 3em;
+            color: #e10600;
+            margin: 10px 0;
+        }
+        .images {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-top: 30px;
+        }
+        .images img {
+            width: 100%;
+            border-radius: 10px;
+        }
+        .grid-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+        @media (max-width: 600px) {
+            .grid-row, .images {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏎️ F1 Podium Prediction</h1>
+            <p class="subtitle">Predict if a driver will finish on the podium</p>
+        </header>
+
+        <div class="card">
+            <form id="predictionForm">
+                <div class="grid-row">
+                    <div class="form-group">
+                        <label>Starting Grid Position</label>
+                        <input type="number" id="grid" min="1" max="20" value="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Qualifying Position</label>
+                        <input type="number" id="quali" min="1" max="20" value="1" required>
+                    </div>
+                </div>
+                <div class="grid-row">
+                    <div class="form-group">
+                        <label>Driver Podium Rate (0-1)</label>
+                        <input type="number" id="driver_rate" min="0" max="1" step="0.01" value="0.30" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Constructor Podium Rate (0-1)</label>
+                        <input type="number" id="constructor_rate" min="0" max="1" step="0.01" value="0.25" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Season Year</label>
+                    <input type="number" id="year" min="1950" max="2025" value="2024" required>
+                </div>
+                <button type="submit" class="btn">🏁 Predict Podium</button>
+            </form>
+        </div>
+
+        <div class="card result" id="resultCard">
+            <h2>Prediction Result</h2>
+            <div class="prediction" id="predictionText"></div>
+            <div class="probability" id="probabilityText"></div>
+            <p id="probabilityLabel"></p>
+        </div>
+
+        <div class="card">
+            <h2 style="margin-bottom: 20px;">📊 Model Insights</h2>
+            <div class="images">
+                <img src="/static/feature_importance.png" alt="Feature Importance">
+                <img src="/static/grid_vs_podium.png" alt="Grid vs Podium">
+                <img src="/static/confusion_matrix.png" alt="Confusion Matrix">
+                <img src="/static/cv_scores.png" alt="CV Scores">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const data = {
+                grid: parseFloat(document.getElementById('grid').value),
+                quali_position: parseFloat(document.getElementById('quali').value),
+                driver_podium_rate: parseFloat(document.getElementById('driver_rate').value),
+                constructor_podium_rate: parseFloat(document.getElementById('constructor_rate').value),
+                year: parseInt(document.getElementById('year').value)
+            };
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                const resultCard = document.getElementById('resultCard');
+                const predictionText = document.getElementById('predictionText');
+                const probabilityText = document.getElementById('probabilityText');
+                const probabilityLabel = document.getElementById('probabilityLabel');
+                
+                resultCard.classList.add('show');
+                
+                if (result.prediction === 'PODIUM') {
+                    predictionText.innerHTML = '🏆 PODIUM';
+                    predictionText.className = 'prediction podium';
+                    probabilityText.textContent = result.probability_podium + '%';
+                    probabilityLabel.textContent = 'Chance of finishing in Top 3';
+                } else {
+                    predictionText.innerHTML = '❌ NO PODIUM';
+                    predictionText.className = 'prediction no-podium';
+                    probabilityText.textContent = result.probability_no_podium + '%';
+                    probabilityLabel.textContent = 'Chance of NOT finishing in Top 3';
+                }
+                
+                resultCard.scrollIntoView({ behavior: 'smooth' });
+            } catch (error) {
+                alert('Error making prediction');
+            }
+        });
+    </script>
+</body>
+</html>
