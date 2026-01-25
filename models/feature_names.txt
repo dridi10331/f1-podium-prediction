@@ -1,0 +1,12 @@
+grid
+quali_position
+year
+round
+circuit_encoded
+driver_recent_podium_rate
+constructor_recent_podium_rate
+driver_circuit_podium_rate
+constructor_circuit_podium_rate
+driver_recent_avg_position
+constructor_recent_avg_position
+races_since_last_podium

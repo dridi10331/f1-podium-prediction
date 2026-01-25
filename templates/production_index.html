@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>F1 Podium Prediction - Production System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            min-height: 100vh;
+            color: white;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            padding: 40px 0;
+            border-bottom: 2px solid #e10600;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            color: #e10600;
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(225, 6, 0, 0.5);
+        }
+        
+        .subtitle {
+            color: #888;
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+        
+        .version-info {
+            background: rgba(225, 6, 0, 0.1);
+            padding: 10px 20px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 10px;
+            border: 1px solid #e10600;
+        }
+        
+        .card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 30px;
+            margin: 20px 0;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        .form-section {
+            background: rgba(255,255,255,0.03);
+            padding: 25px;
+            border-radius: 10px;
+            border-left: 4px solid #e10600;
+        }
+        
+        .form-section h3 {
+            color: #e10600;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #ccc;
+            font-weight: 500;
+            font-size: 0.95em;
+        }
+        
+        .label-info {
+            font-size: 0.8em;
+            color: #888;
+            font-weight: normal;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #333;
+            border-radius: 8px;
+            background: #1a1a2e;
+            color: white;
+            font-size: 16px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #e10600;
+            box-shadow: 0 0 10px rgba(225, 6, 0, 0.3);
+        }
+        
+        .btn {
+            background: linear-gradient(45deg, #e10600, #ff1801);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .btn:hover {
+            background: linear-gradient(45deg, #ff1801, #e10600);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(225, 6, 0, 0.4);
+        }
+        
+        .btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .result {
+            text-align: center;
+            padding: 30px;
+            display: none;
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        .result.show {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .prediction {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin: 20px 0;
+            text-shadow: 0 0 10px currentColor;
+        }
+        
+        .podium {
+            color: #00ff88;
+        }
+        
+        .no-podium {
+            color: #ff4444;
+        }
+        
+        .probability {
+            font-size: 4em;
+            color: #e10600;
+            margin: 20px 0;
+            text-shadow: 0 0 20px rgba(225, 6, 0, 0.5);
+        }
+        
+        .confidence-indicator {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .high-confidence {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+            border: 1px solid #00ff88;
+        }
+        
+        .medium-confidence {
+            background: rgba(255, 193, 7, 0.2);
+            color: #ffc107;
+            border: 1px solid #ffc107;
+        }
+        
+        .low-confidence {
+            background: rgba(255, 68, 68, 0.2);
+            color: #ff4444;
+            border: 1px solid #ff4444;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .stat-item {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.5em;
+            color: #e10600;
+            font-weight: bold;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            color: #888;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top: 3px solid #e10600;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: rgba(255, 68, 68, 0.1);
+            border: 1px solid #ff4444;
+            color: #ff4444;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .health-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+        
+        .healthy {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+            border: 1px solid #00ff88;
+        }
+        
+        .unhealthy {
+            background: rgba(255, 68, 68, 0.2);
+            color: #ff4444;
+            border: 1px solid #ff4444;
+        }
+        
+        @media (max-width: 768px) {
+            .grid-layout {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .probability {
+                font-size: 3em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="health-status" id="healthStatus">
+        🔄 Checking...
+    </div>
+    
+    <div class="container">
+        <header>
+            <h1>🏎️ F1 Podium Prediction</h1>
+            <p class="subtitle">Production Machine Learning System</p>
+            <div class="version-info">
+                <span id="modelVersion">Loading model info...</span>
+            </div>
+        </header>
+
+        <div class="card">
+            <form id="predictionForm">
+                <div class="grid-layout">
+                    <div class="form-section">
+                        <h3>📊 Race Information</h3>
+                        <div class="form-group">
+                            <label>Starting Grid Position <span class="label-info">(1-20)</span></label>
+                            <input type="number" id="grid" min="1" max="20" value="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Qualifying Position <span class="label-info">(1-20)</span></label>
+                            <input type="number" id="quali" min="1" max="20" value="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Season Year <span class="label-info">(1950-2025)</span></label>
+                            <input type="number" id="year" min="1950" max="2025" value="2024" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Race Round <span class="label-info">(1-25)</span></label>
+                            <input type="number" id="round" min="1" max="25" value="10" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Circuit ID <span class="label-info">(Circuit identifier)</span></label>
+                            <input type="number" id="circuit_id" min="1" max="100" value="1" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-section">
+                        <h3>🏁 Performance Metrics</h3>
+                        <div class="form-group">
+                            <label>Driver Recent Podium Rate <span class="label-info">(0.0-1.0)</span></label>
+                            <input type="number" id="driver_rate" min="0" max="1" step="0.01" value="0.30" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Constructor Recent Podium Rate <span class="label-info">(0.0-1.0)</span></label>
+                            <input type="number" id="constructor_rate" min="0" max="1" step="0.01" value="0.25" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Driver Circuit Podium Rate <span class="label-info">(0.0-1.0)</span></label>
+                            <input type="number" id="driver_circuit_rate" min="0" max="1" step="0.01" value="0.20" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Constructor Circuit Podium Rate <span class="label-info">(0.0-1.0)</span></label>
+                            <input type="number" id="constructor_circuit_rate" min="0" max="1" step="0.01" value="0.15" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Races Since Last Podium <span class="label-info">(0-50)</span></label>
+                            <input type="number" id="races_since_podium" min="0" max="50" value="5" required>
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn" id="predictBtn">🏁 Predict Podium Finish</button>
+            </form>
+        </div>
+
+        <div class="loading" id="loadingIndicator">
+            <div class="spinner"></div>
+            <p>Analyzing race data and making prediction...</p>
+        </div>
+
+        <div class="error" id="errorMessage"></div>
+
+        <div class="card result" id="resultCard">
+            <h2>🎯 Prediction Result</h2>
+            <div class="prediction" id="predictionText"></div>
+            <div class="probability" id="probabilityText"></div>
+            <p id="probabilityLabel"></p>
+            
+            <div class="confidence-indicator" id="confidenceIndicator"></div>
+            
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-value" id="confidenceScore">-</div>
+                    <div class="stat-label">Confidence Score</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="modelVersion2">-</div>
+                    <div class="stat-label">Model Version</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="predictionTime">-</div>
+                    <div class="stat-label">Response Time</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 style="margin-bottom: 20px;">📈 Model Performance</h2>
+            <div class="grid-layout">
+                <div>
+                    <img src="/static/production_feature_importance.png" alt="Feature Importance" style="width: 100%; border-radius: 10px;">
+                </div>
+                <div>
+                    <img src="/static/temporal_performance.png" alt="Temporal Performance" style="width: 100%; border-radius: 10px;">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let apiInfo = {};
+        
+        // Check API health on load
+        async function checkHealth() {
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+                
+                const healthStatus = document.getElementById('healthStatus');
+                if (data.status === 'healthy') {
+                    healthStatus.textContent = '✅ System Healthy';
+                    healthStatus.className = 'health-status healthy';
+                } else {
+                    healthStatus.textContent = '❌ System Error';
+                    healthStatus.className = 'health-status unhealthy';
+                }
+            } catch (error) {
+                const healthStatus = document.getElementById('healthStatus');
+                healthStatus.textContent = '❌ Connection Error';
+                healthStatus.className = 'health-status unhealthy';
+            }
+        }
+        
+        // Load API info
+        async function loadApiInfo() {
+            try {
+                const response = await fetch('/api/info');
+                apiInfo = await response.json();
+                
+                document.getElementById('modelVersion').textContent = 
+                    `Model: ${apiInfo.version} | Trained: ${new Date(apiInfo.model_version).toLocaleDateString()}`;
+            } catch (error) {
+                console.error('Failed to load API info:', error);
+            }
+        }
+        
+        // Handle form submission
+        document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const startTime = Date.now();
+            
+            // Show loading
+            document.getElementById('loadingIndicator').style.display = 'block';
+            document.getElementById('resultCard').classList.remove('show');
+            document.getElementById('errorMessage').style.display = 'none';
+            document.getElementById('predictBtn').disabled = true;
+            
+            const data = {
+                grid: parseFloat(document.getElementById('grid').value),
+                quali_position: parseFloat(document.getElementById('quali').value),
+                year: parseInt(document.getElementById('year').value),
+                round: parseInt(document.getElementById('round').value),
+                circuit_id: parseInt(document.getElementById('circuit_id').value),
+                driver_recent_podium_rate: parseFloat(document.getElementById('driver_rate').value),
+                constructor_recent_podium_rate: parseFloat(document.getElementById('constructor_rate').value),
+                driver_circuit_podium_rate: parseFloat(document.getElementById('driver_circuit_rate').value),
+                constructor_circuit_podium_rate: parseFloat(document.getElementById('constructor_circuit_rate').value),
+                races_since_last_podium: parseInt(document.getElementById('races_since_podium').value)
+            };
+
+            try {
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                const responseTime = Date.now() - startTime;
+                
+                // Hide loading
+                document.getElementById('loadingIndicator').style.display = 'none';
+                document.getElementById('predictBtn').disabled = false;
+                
+                if (response.ok) {
+                    displayResult(result, responseTime);
+                } else {
+                    displayError(result);
+                }
+                
+            } catch (error) {
+                document.getElementById('loadingIndicator').style.display = 'none';
+                document.getElementById('predictBtn').disabled = false;
+                displayError({ error: 'Network error', details: error.message });
+            }
+        });
+        
+        function displayResult(result, responseTime) {
+            const resultCard = document.getElementById('resultCard');
+            const predictionText = document.getElementById('predictionText');
+            const probabilityText = document.getElementById('probabilityText');
+            const probabilityLabel = document.getElementById('probabilityLabel');
+            const confidenceIndicator = document.getElementById('confidenceIndicator');
+            const confidenceScore = document.getElementById('confidenceScore');
+            const modelVersion2 = document.getElementById('modelVersion2');
+            const predictionTime = document.getElementById('predictionTime');
+            
+            resultCard.classList.add('show');
+            
+            if (result.prediction === 'PODIUM') {
+                predictionText.innerHTML = '🏆 PODIUM FINISH';
+                predictionText.className = 'prediction podium';
+                probabilityText.textContent = result.probability_podium + '%';
+                probabilityLabel.textContent = 'Probability of Top 3 Finish';
+            } else {
+                predictionText.innerHTML = '❌ NO PODIUM';
+                predictionText.className = 'prediction no-podium';
+                probabilityText.textContent = result.probability_no_podium + '%';
+                probabilityLabel.textContent = 'Probability of NOT finishing Top 3';
+            }
+            
+            // Confidence indicator
+            confidenceIndicator.textContent = result.risk_level.replace('_', ' ');
+            confidenceIndicator.className = 'confidence-indicator ' + 
+                result.risk_level.toLowerCase().replace('_', '-');
+            
+            // Stats
+            confidenceScore.textContent = result.confidence_score;
+            modelVersion2.textContent = new Date(result.model_version).toLocaleDateString();
+            predictionTime.textContent = responseTime + 'ms';
+            
+            resultCard.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        function displayError(error) {
+            const errorMessage = document.getElementById('errorMessage');
+            errorMessage.innerHTML = `
+                <strong>Prediction Error:</strong> ${error.error}<br>
+                ${error.details ? `<small>${Array.isArray(error.details) ? error.details.join(', ') : error.details}</small>` : ''}
+            `;
+            errorMessage.style.display = 'block';
+        }
+        
+        // Initialize
+        checkHealth();
+        loadApiInfo();
+        
+        // Refresh health status every 30 seconds
+        setInterval(checkHealth, 30000);
+    </script>
+</body>
+</html>
