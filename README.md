@@ -1,6 +1,6 @@
 # F1 Podium Prediction System
 
-**Professional machine learning system for predicting Formula 1 podium finishes with production-ready deployment and real-world accuracy validation.**
+**Predicts whether a Formula 1 driver finishes on the podium, with temporal validation and a Flask app.**
 
 ![F1 Prediction](https://img.shields.io/badge/F1-Prediction-red?style=for-the-badge&logo=formula1)
 ![Python](https://img.shields.io/badge/Python-3.11+-blue?style=for-the-badge&logo=python)
@@ -9,14 +9,13 @@
 
 ## 🏁 Overview
 
-This system predicts whether an F1 driver will finish on the podium (top 3) using advanced machine learning with proper temporal validation. Built with production-grade practices, it achieves **90.4% accuracy** on real-world data.
+This system predicts whether an F1 driver will finish on the podium (top 3) using race history and temporal validation. It reaches **90.4% accuracy** and **92.9% AUC**; see the baselines below before reading the accuracy.
 
 ### Key Features
 
 - ✅ **No Data Leakage**: Proper temporal validation ensures real-world accuracy
 - ✅ **Advanced Features**: Circuit-specific performance, recent form, championship standings
-- ✅ **Production Ready**: Docker deployment, error handling, monitoring
-- ✅ **Real Accuracy**: 90.4% with honest temporal cross-validation
+- ✅ **Docker image** and health checks
 - ✅ **Web Interface**: Interactive prediction interface
 
 ## 🚀 Quick Start
@@ -65,7 +64,11 @@ Once running, access your F1 prediction system at:
 
 **Final Production Model**: 90.4% accuracy, 92.9% AUC
 
-*This is REAL accuracy with proper temporal validation - not inflated metrics from data leakage.*
+**Baselines** (all race results since 1994 in `data/`, not the same split as the model):
+- Always predicting "no podium": 86.0% accuracy
+- Predicting a podium for the top 3 on the grid: 89.6% accuracy
+
+Podiums are rare, so accuracy alone says little here. AUC, precision and recall on podiums are the metrics to compare.
 
 ## 🏗️ Project Structure
 
@@ -249,7 +252,3 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 - Formula 1 for providing the sport that inspired this project
 - Kaggle F1 dataset contributors
 - Open source machine learning community
-
----
-
-**Built with production-grade practices for real-world deployment. No amateur shortcuts, no fake accuracy claims, just professional machine learning engineering.**
